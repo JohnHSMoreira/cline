@@ -59,6 +59,8 @@ import { appendClineStealthModels } from "./models/refreshOpenRouterModels"
 import { checkCliInstallation } from "./state/checkCliInstallation"
 import { sendStateUpdate } from "./state/subscribeToState"
 import { sendChatButtonClickedEvent } from "./ui/subscribeToChatButtonClicked"
+import squadManager from "@/core/squad/SquadManager"
+import sessionStateManager from "@/core/squad/SessionStateManager"
 
 /*
 https://github.com/microsoft/vscode-webview-ui-toolkit-samples/blob/main/default/weather-webview/src/providers/WeatherViewProvider.ts
@@ -85,6 +87,9 @@ export class Controller {
 
 	// Timer for periodic remote config fetching
 	private remoteConfigTimer?: NodeJS.Timeout
+
+	// Listener cleanup for Squad/Session event management
+	private squadChangeUnsubscribe?: () => void
 
 	// Public getter for workspace manager with lazy initialization - To get workspaces when task isn't initialized (Used by file mentions)
 	async ensureWorkspaceManager(): Promise<WorkspaceRootManager | undefined> {
@@ -156,7 +161,35 @@ export class Controller {
 		// Check CLI installation status once on startup
 		checkCliInstallation(this)
 
+		// Set up Persona change listener for pause/resume sessions
+		this.setupSquadSessionManagement()
+
 		Logger.log("[Controller] ClineProvider instantiated")
+	}
+
+	/**
+	 * Set up pause/resume session management when Persona changes
+	 */
+	private setupSquadSessionManagement() {
+		this.squadChangeUnsubscribe = squadManager.onDidChange(async (personaId?: string) => {
+			try {
+				if (personaId && this.task) {
+					// Save current task state as context snapshot before switching
+					const previousPersonaId = sessionStateManager.getActivePersonaId()
+					if (previousPersonaId) {
+						// Pause current session
+						await sessionStateManager.pauseActiveSession()
+					}
+
+					// Resume session for new Persona
+					await sessionStateManager.resumeSession(personaId, this.task.taskId)
+
+					Logger.debug(`[Controller] Switched session from ${previousPersonaId} to ${personaId}`)
+				}
+			} catch (error) {
+				Logger.error("[Controller] Error managing session change:", error)
+			}
+		})
 	}
 
 	/*
@@ -169,6 +202,12 @@ export class Controller {
 		if (this.remoteConfigTimer) {
 			clearInterval(this.remoteConfigTimer)
 			this.remoteConfigTimer = undefined
+		}
+
+		// Clean up squad session listeners
+		if (this.squadChangeUnsubscribe) {
+			this.squadChangeUnsubscribe()
+			this.squadChangeUnsubscribe = undefined
 		}
 
 		await this.clearTask()
