@@ -17,4 +17,7 @@ export type HistoryItem = {
 	checkpointManagerErrorMessage?: string
 
 	modelId?: string
+
+	// Optional Persona identifier - used to partition on-disk task files by persona
+	personaId?: string
 }

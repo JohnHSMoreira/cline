@@ -118,7 +118,22 @@ export function getClineHomePath(): string {
 }
 
 export async function ensureTaskDirectoryExists(taskId: string): Promise<string> {
-	return getGlobalStorageDir("tasks", taskId)
+	// Partition task directories by active persona if available. New tasks will be
+	// created under `tasks/<personaId>/<taskId>`. If no persona is set, use "default".
+	let personaId = "default"
+	try {
+		const sm = StateManager.get()
+		// read the active persona id from global state if present
+		const active = sm.getGlobalStateKey("activePersonaId" as any)
+		if (typeof active === "string" && active.trim().length > 0) {
+			personaId = active
+		}
+	} catch (_err) {
+		// StateManager might not be initialized yet; fall back to default
+		personaId = "default"
+	}
+
+	return getGlobalStorageDir("tasks", personaId, taskId)
 }
 
 export async function ensureRulesDirectoryExists(): Promise<string> {

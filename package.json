@@ -1,6 +1,4 @@
 {
-	"name": "claude-dev",
-	"displayName": "Cline",
 	"description": "Autonomous coding agent right in your IDE, capable of creating/editing files, running commands, using the browser, and more with your permission every step of the way.",
 	"version": "3.67.0",
 	"icon": "assets/icons/icon.png",
@@ -15,7 +13,9 @@
 		"name": "Cline Bot Inc."
 	},
 	"license": "Apache-2.0",
-	"publisher": "saoudrizwan",
+	"name": "cline-custom",
+	"displayName": "Cline (Custom)",
+	"publisher": "your-github-username",
 	"repository": {
 		"type": "git",
 		"url": "https://github.com/cline/cline"

@@ -12,6 +12,7 @@ import { ClineStorageMessage } from "@/shared/messages/content"
 import { Logger } from "@/shared/services/Logger"
 import { getCwd, getDesktopDir } from "@/utils/path"
 import { ensureTaskDirectoryExists, saveApiConversationHistory, saveClineMessages } from "../storage/disk"
+import { StateManager } from "../storage/StateManager"
 import { TaskState } from "./TaskState"
 
 // Event types for clineMessages changes
@@ -142,6 +143,14 @@ export class MessageStateHandler extends EventEmitter<MessageStateHandlerEvents>
 				Logger.error("Failed to get task directory size:", taskDir, error)
 			}
 			const cwd = await getCwd(getDesktopDir())
+			let personaId: string | undefined
+			try {
+				personaId = StateManager.get().getGlobalStateKey("activePersonaId" as any)
+				if (typeof personaId !== "string") personaId = undefined
+			} catch (_err) {
+				personaId = undefined
+			}
+
 			await this.updateTaskHistory({
 				id: this.taskId,
 				ulid: this.ulid,
@@ -159,6 +168,7 @@ export class MessageStateHandler extends EventEmitter<MessageStateHandlerEvents>
 				isFavorited: this.taskIsFavorited,
 				checkpointManagerErrorMessage: this.taskState.checkpointManagerErrorMessage,
 				modelId: lastModelInfo?.modelInfo?.modelId,
+				personaId,
 			})
 		} catch (error) {
 			Logger.error("Failed to save cline messages:", error)
